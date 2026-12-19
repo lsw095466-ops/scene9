@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0e10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="9씬채팅">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>9씬채팅</title>
+<style>
+/* VOICE everyday product: a shipped messenger on an iPhone 17, dark mode, nothing on screen that a real app would not show
+   IDEA one chat room with 프리미 plus the iOS-style Korean keyboard, all drawn in the page so it behaves the same on any phone
+   PICTURE the conversation itself; bubbles, avatar, date chips, then the keyboard sliding up
+   COLOUR near-black ground #0e0e10, partner bubbles graphite #2a2a2e, my bubbles blue #3f7cff, keyboard greys
+   TYPE the phone's own system font (SF Pro + Apple SD Gothic Neo)
+   LAYOUT full-screen column: header, messages, input bar, keyboard; on a desktop it sits in a 402x874 phone frame */
+:root{color-scheme:dark;--bg:#0e0e10;--ink:#f2f2f5;--mut:#8b8b93;--them:#2a2a2e;--me:#3f7cff;--bar:#161618;--line:#232327;--kb:#262629;--key:#5c5c60;--fkey:#3c3c40}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0e0e10;overflow:hidden;overscroll-behavior:none}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+svg{display:block}
+.phone{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.sb{display:none}
+@media (min-width:520px){
+  body{display:grid;place-items:center;background:#1a1a1d}
+  .phone{position:relative;inset:auto;width:402px;height:874px;border-radius:54px;box-shadow:0 0 0 11px #050506,0 0 0 13px #2c2c30,0 30px 80px rgb(0 0 0/.6)}
+  .sb{display:flex;justify-content:space-between;align-items:center;height:54px;padding:0 34px 0 44px;font-weight:600;font-size:16px;flex:none}
+  .sb i{width:124px;height:36px;border-radius:20px;background:#000;position:absolute;left:50%;top:11px;transform:translateX(-50%)}
+  .hd{padding-top:0!important}
+  .kb{padding-bottom:22px!important}
+  .ib{padding-bottom:8px!important}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+.hd{flex:none;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 4px) 10px 8px 4px;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd .bk{width:40px;height:40px;display:grid;place-items:center;color:var(--ink)}
+.hd .who{display:flex;align-items:center;gap:10px;flex:1}
+.hd .who b{font-size:17px;font-weight:600}
+.hd .acts{display:flex;gap:4px}
+.hd .acts button{width:38px;height:40px;display:grid;place-items:center;color:var(--ink)}
+.av{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(140deg,#ff9a4d,#e8571c)}
+.hd .av{width:32px;height:32px;font-size:14px}
+
+/* messages */
+.msgs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 12px;overscroll-behavior:contain}
+.day{display:flex;justify-content:center;margin:14px 0 12px}
+.day span{font-size:12px;color:var(--mut);background:#1c1c20;padding:4px 12px;border-radius:12px}
+.row{display:flex;align-items:flex-end;gap:6px;margin-top:3px}
+.row.g{margin-top:12px}
+.row.me{justify-content:flex-end}
+.row .avs{width:36px;flex:none;align-self:flex-start}
+.col{display:flex;flex-direction:column;max-width:72%}
+.nm{font-size:13px;color:#c9c9cf;margin:0 0 4px 2px}
+.bub{padding:8px 12px;border-radius:18px;font-size:16px;line-height:1.38;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.them .bub{background:var(--them);color:var(--ink)}
+.me .bub{background:var(--me);color:#fff}
+.them.first .bub{border-top-left-radius:6px}
+.me.first .bub{border-top-right-radius:6px}
+.tm{font-size:11px;color:var(--mut);white-space:nowrap;flex:none;margin-bottom:2px}
+.new{animation:pop .32s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+
+/* input bar */
+.ib{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px);background:var(--bar);border-top:1px solid var(--line)}
+.phone.kbon .ib{padding-bottom:8px}
+.ib .plus{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--mut);flex:none}
+.pill{flex:1;min-height:36px;max-height:110px;overflow-y:auto;border-radius:18px;background:#222226;border:1px solid #2e2e33;padding:7px 14px;font-size:16px;line-height:1.38;cursor:text;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.pill .ph{color:#6c6c73}
+.caret{display:inline-block;width:2px;height:1.2em;background:var(--me);vertical-align:-.22em;margin:0 1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.send{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--me);color:#fff;flex:none;transition:transform .15s,opacity .15s}
+.send[hidden]{display:none}
+
+/* keyboard */
+.kb{flex:none;background:var(--kb);padding:8px 3px calc(env(safe-area-inset-bottom,0px) + 2px);transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:none}
+.phone.kbon .kb{display:block}
+.phone.kbshow .kb{transform:none}
+.kr{display:flex;justify-content:center;gap:6px;margin:0 0 11px;padding:0 3px}
+.k{flex:1;max-width:36px;height:43px;border-radius:8px;background:var(--key);color:#fff;font-size:22px;font-weight:400;display:grid;place-items:center;box-shadow:0 1px 0 rgb(0 0 0/.45);position:relative;touch-action:manipulation}
+.k.f{background:var(--fkey);font-size:16px}
+.k.sh,.k.bs{flex:0 0 44px;max-width:none}
+.k.sh.on{background:#e8e8ec;color:#111}
+.k.mode{flex:0 0 46px;max-width:none;font-size:16px}
+.k.sp{flex:1;max-width:none;font-size:16px}
+.k.rt{flex:0 0 92px;max-width:none;font-size:16px}
+.k.dn{background:#8a8a90}
+.k.f.dn{background:#5c5c60}
+.r2{padding:0 21px}
+.pop{position:absolute;left:50%;bottom:100%;transform:translate(-50%,6px);min-width:52px;height:58px;border-radius:10px 10px 6px 6px;background:#6e6e73;display:grid;place-items:center;font-size:30px;pointer-events:none;box-shadow:0 4px 12px rgb(0 0 0/.4);z-index:5}
+.kfoot{display:flex;justify-content:space-between;padding:2px 22px 0;color:#c7c7cc}
+.kfoot span{width:44px;height:36px;display:grid;place-items:center}
+</style>
+</head>
+<body>
+<div class="phone" id="ph">
+  <div class="sb"><span>1:58</span><i></i><span style="display:flex;gap:6px;align-items:center"><svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="6" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2" fill="#fff"/><rect x="24" y="4" width="1.6" height="4" rx=".8" fill="#fff" fill-opacity=".5"/></svg></span></div>
+  <header class="hd" id="hd">
+    <button class="bk" aria-label="뒤로"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="who"><span class="av">프</span><b>프리미</b></div>
+    <div class="acts">
+      <button aria-label="검색"><svg width="21" height="21" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button aria-label="메뉴"><svg width="21" height="21" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+  </header>
+  <main class="msgs" id="msgs" aria-live="polite"></main>
+  <div class="ib" id="ib">
+    <button class="plus" aria-label="첨부"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <div class="pill" id="pill" role="textbox" aria-label="메시지 입력"><span class="ph">메시지 입력</span></div>
+    <button class="send" id="send" aria-label="보내기" hidden><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div class="kb" id="kb" aria-label="한글 키보드"></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- conversation ---------- */
+const HIST=[
+ {day:'2026년 12월 4일 금요일'},
+ {who:'them',t:'저 한 장이요!',tm:'오후 10:08'},
+ {who:'me',t:'넵 그럼 22만원에 양도해 드릴게요.',tm:'오후 10:09'},
+ {who:'them',t:'페이나, 계좌이체도 받으시나요?',tm:'오후 10:10'},
+ {who:'me',t:'아뇨 현금만 가능하세요',tm:'오후 10:10'},
+ {who:'them',t:'진짜 못 가면 어떡하나 했는데',tm:'오후 10:12'},
+ {who:'them',t:'덕분에 콘서트 가겠네요ㅎㅎ',tm:'오후 10:12'},
+ {who:'me',t:'어쩌다 보니 취소표가 생겨서요 ㅎㅎ',tm:'오후 10:13'},
+ {who:'them',t:'감사합니다! 내일 채팅 드리면 되는거죠?',tm:'오후 10:14'},
+ {who:'me',t:'네 도착하셔서 연락 주시면 됩니다!',tm:'오후 10:14'},
+ {who:'them',t:'넵 그럼 2시에 봬요!',tm:'오후 10:15'},
+ {who:'me',t:'넵넵 감사합니다~',tm:'오후 10:15'}];
+const QUEUE=[
+ [{day:'2026년 12월 5일 토요일'},{who:'them',t:'저 지금 도착했어요!',tm:'오후 1:58'}],
+ [{who:'them',t:'회전 계단 쪽 주황색 목도리요!',tm:'오후 1:58'}]];
+const MY_TIME='오후 1:59';
+const NAME='프리미';
+let list=[],qi=0,newFrom=-1;
+
+function draw(){const m=$('#msgs');let h='';
+  list.forEach((x,i)=>{const nw=i>=newFrom&&newFrom>=0?' new':'';
+    if(x.day){h+=`<div class="day${nw}"><span>${esc(x.day)}</span></div>`;return}
+    const p=list[i-1],n=list[i+1];
+    const first=!p||p.day||p.who!==x.who||p.tm!==x.tm, last=!n||n.day||n.who!==x.who||n.tm!==x.tm;
+    const tm=last?`<span class="tm">${esc(x.tm)}</span>`:'';
+    if(x.who==='them')h+=`<div class="row them${first?' first g':''}${nw}"><div class="avs">${first?'<span class="av">프</span>':''}</div><div class="col">${first?`<div class="nm">${NAME}</div>`:''}<div class="bub">${esc(x.t)}</div></div>${tm}</div>`;
+    else h+=`<div class="row me${first?' first g':''}${nw}">${tm}<div class="col"><div class="bub">${esc(x.t)}</div></div></div>`});
+  m.innerHTML=h;m.scrollTop=m.scrollHeight}
+let started=false,timers=[];
+const reveal=()=>{newFrom=list.length;list.push(...QUEUE[qi++].map(x=>({...x})));draw()};
+function reset(){timers.forEach(clearTimeout);timers=[];started=false;list=HIST.map(x=>({...x}));qi=0;newFrom=-1;txt='';S={c:'',v:'',j:''};closeKb(true);draw();drawInput()}
+
+/* tap on the chat: next queued message, otherwise hide the keyboard */
+let down=null;
+$('#msgs').addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
+$('#msgs').addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y)>10;down=null;if(moved)return;
+  if(!started){started=true;timers.push(setTimeout(()=>{reveal();timers.push(setTimeout(reveal,3000))},5000));return}
+  if(qi>=QUEUE.length&&kbOn)closeKb()});
+/* three quick taps on the header starts the scene again */
+let taps=[];$('#hd').addEventListener('pointerup',()=>{const n=Date.now();taps=taps.filter(t=>n-t<700);taps.push(n);if(taps.length>=3){taps=[];reset()}});
+
+/* ---------- hangul composition (두벌식) ---------- */
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+const JONG=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const VC={'ㅗㅏ':'ㅘ','ㅗㅐ':'ㅙ','ㅗㅣ':'ㅚ','ㅜㅓ':'ㅝ','ㅜㅔ':'ㅞ','ㅜㅣ':'ㅟ','ㅡㅣ':'ㅢ'};
+const JC={'ㄱㅅ':'ㄳ','ㄴㅈ':'ㄵ','ㄴㅎ':'ㄶ','ㄹㄱ':'ㄺ','ㄹㅁ':'ㄻ','ㄹㅂ':'ㄼ','ㄹㅅ':'ㄽ','ㄹㅌ':'ㄾ','ㄹㅍ':'ㄿ','ㄹㅎ':'ㅀ','ㅂㅅ':'ㅄ'};
+const parts=(map,x)=>{for(const k in map)if(map[k]===x)return[...k];return null};
+let txt='',S={c:'',v:'',j:''};
+const syl=()=>S.c&&S.v?String.fromCharCode(0xAC00+(CHO.indexOf(S.c)*21+JUNG.indexOf(S.v))*28+JONG.indexOf(S.j)):(S.c||S.v);
+const commit=()=>{txt+=syl();S={c:'',v:'',j:''}};
+function jamo(k){const V=JUNG.includes(k);
+  if(!S.c&&!S.v){if(V)S.v=k;else S.c=k;return}
+  if(S.c&&!S.v){if(V)S.v=k;else{commit();S.c=k}return}
+  if(!S.c){const m=V&&VC[S.v+k];if(m)S.v=m;else{commit();if(V)S.v=k;else S.c=k}return}
+  if(!S.j){if(V){const m=VC[S.v+k];if(m)S.v=m;else{commit();S.v=k}}else if(JONG.includes(k))S.j=k;else{commit();S.c=k}return}
+  if(!V){const m=JC[S.j+k];if(m)S.j=m;else{commit();S.c=k}return}
+  const sp=parts(JC,S.j);let nc;if(sp){S.j=sp[0];nc=sp[1]}else{nc=S.j;S.j=''}commit();S.c=nc;S.v=k}
+function back(){if(S.j){const sp=parts(JC,S.j);S.j=sp?sp[0]:''}else if(S.v){const sp=parts(VC,S.v);S.v=sp?sp[0]:''}else if(S.c)S.c='';else txt=[...txt].slice(0,-1).join('')}
+const value=()=>txt+syl();
+function drawInput(){const v=value();$('#pill').innerHTML=(v?esc(v):'')+(kbOn?'<span class="caret"></span>':'')+(v?'':'<span class="ph">메시지 입력</span>');$('#send').hidden=!v.trim();const p=$('#pill');p.scrollTop=p.scrollHeight}
+function sendMsg(){commit();const t=txt.trim();if(!t)return;txt='';newFrom=list.length;list.push({who:'me',t,tm:MY_TIME});draw();drawInput()}
+
+/* ---------- keyboard ---------- */
+const SHIFT={'ㅂ':'ㅃ','ㅈ':'ㅉ','ㄷ':'ㄸ','ㄱ':'ㄲ','ㅅ':'ㅆ','ㅐ':'ㅒ','ㅔ':'ㅖ'};
+const L={ko:[['ㅂ','ㅈ','ㄷ','ㄱ','ㅅ','ㅛ','ㅕ','ㅑ','ㅐ','ㅔ'],['ㅁ','ㄴ','ㅇ','ㄹ','ㅎ','ㅗ','ㅓ','ㅏ','ㅣ'],['⇧','ㅋ','ㅌ','ㅊ','ㅍ','ㅠ','ㅜ','ㅡ','⌫'],['123','sp','rt']],
+  num:[['1','2','3','4','5','6','7','8','9','0'],['-','/',':',';','(',')','₩','&','@','"'],['#+=','.',',','?','!',"'",'⌫'],['한글','sp','rt']],
+  sym:[['[',']','{','}','#','%','^','*','+','='],['_','\\','|','~','<','>','$','£','¥','•'],['123','.',',','?','!',"'",'⌫'],['한글','sp','rt']]};
+let mode='ko',shift=false,kbOn=false;
+const BS=`<svg width="24" height="18" viewBox="0 0 24 18"><path d="M8 1h13a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8L1 9z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="m11 5.5 7 7m0-7-7 7" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const SH=`<svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 2 2 10h4.5v7h7v-7H18z" fill="${'currentColor'}" fill-opacity="${'X'}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+function drawKb(){const rows=L[mode];let h='';
+  rows.forEach((r,ri)=>{h+=`<div class="kr${mode==='ko'&&ri===1?' r2':''}">`+r.map(k=>{
+    if(k==='⇧')return`<button class="k f sh${shift?' on':''}" data-k="shift" aria-label="쉬프트">${SH.replace('X',shift?1:0)}</button>`;
+    if(k==='⌫')return`<button class="k f bs" data-k="bs" aria-label="지우기">${BS}</button>`;
+    if(k==='123'||k==='한글'||k==='#+=')return`<button class="k f ${ri===3?'mode':'sh'}" data-k="mode:${k}">${k}</button>`;
+    if(k==='sp')return`<button class="k sp" data-k="space">스페이스</button>`;
+    if(k==='rt')return`<button class="k f rt" data-k="send">보내기</button>`;
+    const ch=mode==='ko'&&shift&&SHIFT[k]?SHIFT[k]:k;return`<button class="k" data-k="c:${esc(ch)}">${esc(ch)}</button>`}).join('')+'</div>'});
+  h+=`<div class="kfoot"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z"/></svg></span><span><svg width="18" height="24" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="2" width="8" height="13" rx="4"/><path d="M2 11a7 7 0 0 0 14 0M9 18v4"/></svg></span></div>`;
+  $('#kb').innerHTML=h}
+function press(k){
+  if(k==='shift'){shift=!shift;drawKb();return}
+  if(k==='bs'){back();drawInput();return}
+  if(k.startsWith('mode:')){const m=k.slice(5);commit();mode=m==='123'?'num':m==='#+='?'sym':'ko';shift=false;drawKb();drawInput();return}
+  if(k==='space'){commit();txt+=' ';drawInput();return}
+  if(k==='send'){sendMsg();return}
+  const ch=k.slice(2);
+  if(mode==='ko'&&(CHO.includes(ch)||JUNG.includes(ch))){jamo(ch);if(shift){shift=false;drawKb()}}else{commit();txt+=ch}
+  drawInput()}
+let rep=0,repT=0,popEl=null;
+$('#kb').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();const k=b.dataset.k;b.classList.add('dn');
+  if(k.startsWith('c:')){popEl=document.createElement('span');popEl.className='pop';popEl.textContent=b.textContent;b.appendChild(popEl)}
+  press(k);if(k==='bs'){repT=setTimeout(()=>{rep=setInterval(()=>press('bs'),80)},420)}});
+const up=()=>{clearTimeout(repT);clearInterval(rep);document.querySelectorAll('#kb .dn').forEach(x=>x.classList.remove('dn'));if(popEl){popEl.remove();popEl=null}};
+['pointerup','pointercancel','pointerleave'].forEach(t=>$('#kb').addEventListener(t,up));
+
+function openKb(){if(kbOn)return;kbOn=true;mode='ko';shift=false;drawKb();const ph=$('#ph');ph.classList.add('kbon');requestAnimationFrame(()=>requestAnimationFrame(()=>{ph.classList.add('kbshow');setTimeout(()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight},300)}));drawInput()}
+function closeKb(now){kbOn=false;const ph=$('#ph');ph.classList.remove('kbshow');commit();if(now)ph.classList.remove('kbon');else setTimeout(()=>{if(!kbOn)ph.classList.remove('kbon')},280);drawInput()}
+$('#pill').addEventListener('pointerup',openKb);
+$('#send').addEventListener('pointerup',e=>{e.preventDefault();sendMsg()});
+
+/* iPhone home-screen app: fill the whole screen (iOS can leave a strip at the bottom otherwise) */
+{const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ if(sa&&innerWidth<520){const ph=$('#ph'),fit=()=>{ph.style.bottom='auto';ph.style.height=Math.max(screen.height,innerHeight)+'px'};fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300))}}
+reset();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
