@@ -21,7 +21,7 @@
    LAYOUT full-screen column: header, messages, input bar, keyboard; on a desktop it sits in a 402x874 phone frame */
 :root{color-scheme:dark;--bg:#0e0e10;--ink:#f2f2f5;--mut:#8b8b93;--them:#2a2a2e;--me:#3f7cff;--bar:#161618;--line:#232327;--kb:#262629;--key:#5c5c60;--fkey:#3c3c40}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0e0e10;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#161618;overflow:hidden;overscroll-behavior:none}
 body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 svg{display:block}
@@ -36,6 +36,9 @@ svg{display:block}
   .kb{padding-bottom:22px!important}
   .ib{padding-bottom:8px!important}
 }
+html.strip .ib{padding-bottom:8px}
+html.strip .kb{padding-bottom:4px}
+html.strip.kbopen,html.strip.kbopen body{background:#262629}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* header */
@@ -221,14 +224,15 @@ $('#kb').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]')
 const up=()=>{clearTimeout(repT);clearInterval(rep);document.querySelectorAll('#kb .dn').forEach(x=>x.classList.remove('dn'));if(popEl){popEl.remove();popEl=null}};
 ['pointerup','pointercancel','pointerleave'].forEach(t=>$('#kb').addEventListener(t,up));
 
-function openKb(){if(kbOn)return;kbOn=true;mode='ko';shift=false;drawKb();const ph=$('#ph');ph.classList.add('kbon');requestAnimationFrame(()=>requestAnimationFrame(()=>{ph.classList.add('kbshow');setTimeout(()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight},300)}));drawInput()}
-function closeKb(now){kbOn=false;const ph=$('#ph');ph.classList.remove('kbshow');commit();if(now)ph.classList.remove('kbon');else setTimeout(()=>{if(!kbOn)ph.classList.remove('kbon')},280);drawInput()}
+function openKb(){if(kbOn)return;kbOn=true;document.documentElement.classList.add('kbopen');mode='ko';shift=false;drawKb();const ph=$('#ph');ph.classList.add('kbon');requestAnimationFrame(()=>requestAnimationFrame(()=>{ph.classList.add('kbshow');setTimeout(()=>{const m=$('#msgs');m.scrollTop=m.scrollHeight},300)}));drawInput()}
+function closeKb(now){kbOn=false;document.documentElement.classList.remove('kbopen');const ph=$('#ph');ph.classList.remove('kbshow');commit();if(now)ph.classList.remove('kbon');else setTimeout(()=>{if(!kbOn)ph.classList.remove('kbon')},280);drawInput()}
 $('#pill').addEventListener('pointerup',openKb);
 $('#send').addEventListener('pointerup',e=>{e.preventDefault();sendMsg()});
 
-/* iPhone home-screen app: fill the whole screen (iOS can leave a strip at the bottom otherwise) */
-{const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
- if(sa&&innerWidth<520){const ph=$('#ph'),fit=()=>{ph.style.bottom='auto';ph.style.height=Math.max(screen.height,innerHeight)+'px'};fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300))}}
+/* iPhone home-screen app: iOS keeps a strip below the page that the page cannot use.
+   Keep everything inside the visible area and paint that strip in the colour of whatever sits above it. */
+{const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches,R=document.documentElement;
+ const fit=()=>{const strip=sa&&innerWidth<520&&screen.height-innerHeight>20;R.classList.toggle('strip',strip)};fit();addEventListener('resize',fit)}
 reset();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
