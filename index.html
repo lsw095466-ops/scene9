@@ -71,7 +71,7 @@ html.strip.kbopen,html.strip.kbopen body{background:#262629}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 
 /* input bar */
-.ib{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px);background:var(--bar);border-top:1px solid var(--line)}
+.ib{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(max(env(safe-area-inset-bottom,0px),30px) + 4px);background:var(--bar);border-top:1px solid var(--line)}
 .phone.kbon .ib{padding-bottom:8px}
 .ib .plus{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--mut);flex:none}
 .pill{flex:1;min-height:36px;max-height:110px;overflow-y:auto;border-radius:18px;background:#222226;border:1px solid #2e2e33;padding:7px 14px;font-size:16px;line-height:1.38;cursor:text;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
@@ -82,7 +82,7 @@ html.strip.kbopen,html.strip.kbopen body{background:#262629}
 .send[hidden]{display:none}
 
 /* keyboard */
-.kb{flex:none;background:var(--kb);padding:8px 3px calc(env(safe-area-inset-bottom,0px) + 2px);transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:none}
+.kb{flex:none;background:var(--kb);padding:8px 3px calc(max(env(safe-area-inset-bottom,0px),30px) - 22px);transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:none}
 .phone.kbon .kb{display:block}
 .phone.kbshow .kb{transform:none}
 .kr{display:flex;justify-content:center;gap:6px;margin:0 0 11px;padding:0 3px}
@@ -232,7 +232,7 @@ $('#send').addEventListener('pointerup',e=>{e.preventDefault();sendMsg()});
 /* iPhone home-screen app: iOS keeps a strip below the page that the page cannot use.
    Keep everything inside the visible area and paint that strip in the colour of whatever sits above it. */
 {const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches,R=document.documentElement;
- const fit=()=>{const strip=sa&&innerWidth<520&&screen.height-innerHeight>20;R.classList.toggle('strip',strip)};fit();addEventListener('resize',fit)}
+ const fit=()=>{const strip=false;R.classList.toggle('strip',strip)};fit();addEventListener('resize',fit)}
 reset();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
